@@ -1,0 +1,31 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Datasets (raw videos, extracted frames, splits)
+data/raw_videos/
+data/frames/
+data/splits/
+
+# Model weights
+models/
+*.pt
+*.pth
+*.onnx
+
+# Generated outputs (annotated videos, logs, plots)
+outputs/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
