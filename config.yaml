@@ -30,3 +30,16 @@ prepare_data:
   val_ratio: 0.20
   split_by: "person"
 
+train:
+  batch_size: 16
+  num_workers: 0
+  phase1_epochs: 10
+  phase2_epochs: 20
+  phase1_lr: 0.001
+  phase2_lr: 0.0001
+  weight_decay: 0.0001
+  early_stopping_patience: 5
+  unfreeze_last_blocks: 3
+  dropout: 0.2
+
+
