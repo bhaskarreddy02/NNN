@@ -154,6 +154,11 @@ def save_sample_grid(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Preprocess frames and create leakage-free train/val splits.")
     parser.add_argument("--config", type=Path, default=Path("config.yaml"), help="Path to config.yaml")
+    parser.add_argument(
+        "--already-cropped",
+        action="store_true",
+        help="Skip YOLOv8n detection (use when input images are already tight person crops)",
+    )
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -175,8 +180,8 @@ def main() -> None:
     val_ratio = float(prep_cfg["val_ratio"])
     split_by = str(prep_cfg["split_by"])
 
-    print(f"Using device: {device} | YOLOv8 model: {yolo_model_name} | split_by: {split_by}")
-    detector = YOLO(yolo_model_name)
+    print(f"Using device: {device} | YOLOv8 model: {yolo_model_name} | split_by: {split_by} | already_cropped: {args.already_cropped}")
+    detector = None if args.already_cropped else YOLO(yolo_model_name)
 
     no_det_log: list[str] = []
     grid_samples: list[tuple[str, str, str, np.ndarray]] = []
@@ -206,22 +211,27 @@ def main() -> None:
                 no_det_log.append(f"{cls}/{fpath.name} (unreadable)")
                 continue
 
-            results = detector.predict(
-                source=img,
-                conf=yolo_conf,
-                classes=[person_cls_id],
-                device=device,
-                verbose=False,
-            )
-            boxes = results[0].boxes if results else None
-            if boxes is None or len(boxes) == 0:
-                no_det_log.append(f"{cls}/{fpath.name}")
-                continue
+            if args.already_cropped:
+                h, w = img.shape[:2]
+                cropped = crop_pad_resize(img, (0.0, 0.0, float(w), float(h)), pad_ratio=0.0, target_size=image_size)
+            else:
+                assert detector is not None
+                results = detector.predict(
+                    source=img,
+                    conf=yolo_conf,
+                    classes=[person_cls_id],
+                    device=device,
+                    verbose=False,
+                )
+                boxes = results[0].boxes if results else None
+                if boxes is None or len(boxes) == 0:
+                    no_det_log.append(f"{cls}/{fpath.name}")
+                    continue
 
-            xyxy = boxes.xyxy.cpu().numpy()
-            areas = (xyxy[:, 2] - xyxy[:, 0]) * (xyxy[:, 3] - xyxy[:, 1])
-            best_box = tuple(float(v) for v in xyxy[int(np.argmax(areas))])
-            cropped = crop_pad_resize(img, best_box, pad_ratio=pad_ratio, target_size=image_size)
+                xyxy = boxes.xyxy.cpu().numpy()
+                areas = (xyxy[:, 2] - xyxy[:, 0]) * (xyxy[:, 3] - xyxy[:, 1])
+                best_box = tuple(float(v) for v in xyxy[int(np.argmax(areas))])
+                cropped = crop_pad_resize(img, best_box, pad_ratio=pad_ratio, target_size=image_size)
             processed.append((fpath, cropped))
 
         train_items, val_items, used_mode = split_by_group(

@@ -99,14 +99,25 @@ Run the full pipeline in order from the repository root:
 
 ## Results & Sample Screenshots
 
-> **Status**: Pipeline scripts have been implemented and verified (`--dry-run` / CLI / ByteTrack checks passed), but **no real videos have been recorded or trained on yet**. No metrics or screenshots are reported here to avoid inventing results.
+> **Dataset used**: Balanced subset of **1,000 images** (500 `standing`, 500 `walking`) from Kaggle (`maitam/standing-and-walking-images-dataset`), split 80/20 into **800 train** (`400` standing, `400` walking) and **200 validation** (`100` standing, `100` walking) using `prepare_data.py --already-cropped`.
 
-Once you record videos and run Steps 2–6, populate this section with your real outputs:
+### Validation Metrics (`evaluate.py`)
+- **Accuracy**: `0.9250` (92.5%)
+- **Macro Precision**: `0.9254`
+- **Macro Recall**: `0.9250`
+- **Macro F1-score**: `0.9250`
+- **Confusion Matrix** (`rows=true`, `cols=pred` for `[standing, walking]`):
+  - `standing`: `94` correct, `6` predicted `walking`
+  - `walking`: `91` correct, `9` predicted `standing`
+- **Best Validation Loss**: `0.2101` (Phase 2 Epoch 10, early stopped at Epoch 15)
+- **Held-out test videos**: Not yet evaluated (`data/test_videos/` not populated).
+
+### Generated Artifacts (`outputs/`)
 - **Sample preprocessed crops**: `outputs/sample_grid.png`
 - **Training curves (loss & accuracy)**: `outputs/training_curves.png`
-- **Validation metrics & confusion matrix**: `outputs/confusion_matrix_val.png`, `outputs/misclassified_val.png`
-- **Held-out test video metrics & confusion matrix**: `outputs/confusion_matrix_test.png`, `outputs/misclassified_test.png`
-- **Annotated output video**: `outputs/<video_name>_annotated.mp4`
+- **Validation confusion matrix**: `outputs/confusion_matrix_val.png`
+- **Validation misclassified grid (15 images)**: `outputs/misclassified_val.png`
+- **Preserved JSON results**: `outputs/results.json`
 
 ---
 
