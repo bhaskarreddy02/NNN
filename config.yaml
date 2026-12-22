@@ -4,6 +4,7 @@ paths:
   raw_videos_dir: "data/raw_videos"
   frames_dir: "data/frames"
   splits_dir: "data/splits"
+  test_videos_dir: "data/test_videos"
   models_dir: "models"
   outputs_dir: "outputs"
 
@@ -41,5 +42,11 @@ train:
   early_stopping_patience: 5
   unfreeze_last_blocks: 3
   dropout: 0.2
+
+evaluate:
+  near_perfect_threshold: 0.98
+  test_frame_interval_sec: 0.5
+  max_misclassified_grid: 16
+
 
 
