@@ -17,6 +17,8 @@ import yaml
 from sklearn.model_selection import GroupShuffleSplit
 from ultralytics import YOLO
 
+from results_store import update_results
+
 
 def load_config(config_path: Path) -> dict:
     """Load YAML configuration from disk."""
@@ -260,6 +262,18 @@ def main() -> None:
         print(f"Saved sample grid to {grid_path}")
     else:
         print("No processed frames available; skipped sample_grid.png.")
+
+    update_results(
+        outputs_root,
+        "prepare_data",
+        {
+            "split_by": split_by,
+            "train_counts": summary_counts["train"],
+            "val_counts": summary_counts["val"],
+            "no_detection_count": len(no_det_log),
+            "sample_grid": "sample_grid.png" if grid_samples else None,
+        },
+    )
 
 
 if __name__ == "__main__":

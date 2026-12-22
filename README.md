@@ -90,6 +90,9 @@ Run the full pipeline in order from the repository root:
 # 5. Run tracked, smoothed inference on a video file or webcam index
 .\.venv\Scripts\python.exe src\infer_video.py --source path\to\video.mp4
 .\.venv\Scripts\python.exe src\infer_video.py --source 0 --show
+
+# 6. Launch the interactive results & inference web dashboard (http://127.0.0.1:5000)
+.\.venv\Scripts\python.exe src\web_app.py
 ```
 
 ---

@@ -17,6 +17,8 @@ from torch.utils.data import DataLoader
 from torchvision import datasets, models, transforms
 import yaml
 
+from results_store import update_results
+
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -339,6 +341,23 @@ def main() -> None:
     curves_path = outputs_root / "training_curves.png"
     save_training_curves(history, phase1_end_epoch, curves_path)
     print(f"Saved training curves to {curves_path}")
+
+    update_results(
+        outputs_root,
+        "train",
+        {
+            "classes": train_ds.classes,
+            "train_samples": len(train_ds),
+            "val_samples": len(val_ds),
+            "phase1_epochs_run": phase1_end_epoch,
+            "total_epochs_run": len(history["train_loss"]),
+            "best_val_loss": round(best_val_loss, 6),
+            "best_val_acc": round(best_val_acc, 6),
+            "history": history,
+            "checkpoint": str(best_model_path),
+            "training_curves": "training_curves.png",
+        },
+    )
 
 
 if __name__ == "__main__":

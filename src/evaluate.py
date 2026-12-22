@@ -28,6 +28,7 @@ from ultralytics import YOLO
 import yaml
 
 from prepare_data import crop_pad_resize, extract_group_id
+from results_store import update_results
 from train import build_model, build_transforms, get_device, set_seed
 
 
@@ -236,6 +237,23 @@ def evaluate_validation(
     if acc >= near_perfect_thresh:
         check_leakage_and_shortcuts(splits_root, classes)
 
+    update_results(
+        outputs_root,
+        "validation",
+        {
+            "samples": len(y_true),
+            "accuracy": round(acc, 6),
+            "precision_macro": round(float(precision_score(y_true, y_pred, average="macro", zero_division=0)), 6),
+            "recall_macro": round(float(recall_score(y_true, y_pred, average="macro", zero_division=0)), 6),
+            "f1_macro": round(float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 6),
+            "confusion_matrix": cm.tolist(),
+            "classes": classes,
+            "misclassified_count": len(misclassified),
+            "confusion_matrix_plot": "confusion_matrix_val.png",
+            "misclassified_plot": "misclassified_val.png" if misclassified else None,
+        },
+    )
+
 
 def evaluate_heldout_videos(
     model: torch.nn.Module,
@@ -362,6 +380,25 @@ def evaluate_heldout_videos(
         grid_path = outputs_root / "misclassified_test.png"
         save_misclassified_grid(misclassified, grid_path, max_items=int(eval_cfg["max_misclassified_grid"]))
         print(f"Saved {len(misclassified)} misclassified test frames to {grid_path}")
+
+    update_results(
+        outputs_root,
+        "heldout_test",
+        {
+            "videos_evaluated": len(video_true),
+            "frames_evaluated": len(y_true),
+            "frame_accuracy": round(float(accuracy_score(y_true, y_pred)), 6),
+            "precision_macro": round(float(precision_score(y_true, y_pred, average="macro", zero_division=0)), 6),
+            "recall_macro": round(float(recall_score(y_true, y_pred, average="macro", zero_division=0)), 6),
+            "f1_macro": round(float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 6),
+            "video_majority_accuracy": round(float(accuracy_score(video_true, video_pred)), 6) if video_true else None,
+            "confusion_matrix": cm.tolist(),
+            "classes": classes,
+            "misclassified_count": len(misclassified),
+            "confusion_matrix_plot": "confusion_matrix_test.png",
+            "misclassified_plot": "misclassified_test.png" if misclassified else None,
+        },
+    )
 
 
 def main() -> None:

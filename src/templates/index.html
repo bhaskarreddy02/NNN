@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Standing vs. Walking — Vision Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    .badges { display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .badge.ok { border-color: var(--green); color: var(--green); }
+    .badge.warn { border-color: var(--amber); color: var(--amber); }
+    main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 64px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 600; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .card h3 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
+    .metric { font-size: 1.8rem; font-weight: 700; margin: 4px 0; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .plots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; }
+    .plot-card img { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .result-media { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 12px; }
+    pre {
+      background: #0b1120;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    .empty { color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Standing vs. Walking — Activity Recognition</h1>
+      <div class="sub">YOLOv8n + ByteTrack + MobileNetV3-Small</div>
+    </div>
+    <div class="badges">
+      <span id="device-badge" class="badge">Device: ...</span>
+      <span id="model-badge" class="badge">Model: ...</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('results', this)">Preserved Results</button>
+      <button class="tab-btn" onclick="switchTab('dataset', this)">Upload Data & Train</button>
+      <button class="tab-btn" onclick="switchTab('infer', this)">Interactive Inference</button>
+      <button class="tab-btn" onclick="switchTab('videos', this)">Saved Videos</button>
+    </div>
+
+    <section id="tab-results" class="tab-panel active">
+      <div class="grid" id="metrics-cards"></div>
+      <div class="plots-grid" id="plots-container"></div>
+    </section>
+
+    <section id="tab-dataset" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h3>1. Upload Videos or Photos</h3>
+          <div class="sub" style="margin-bottom:10px;">Name files like <code>person_location_01.mp4</code> or <code>.jpg</code> so splits stay person-separated.</div>
+          <label class="sub">Upload Type:</label>
+          <select id="upload-target" style="width:100%;padding:8px;margin:6px 0 12px;background:#0f172a;color:#f1f5f9;border:1px solid var(--border);border-radius:6px;">
+            <option value="raw_videos">Training Videos (data/raw_videos/)</option>
+            <option value="frames">Training Photos (data/frames/)</option>
+            <option value="test_videos">Held-Out Test Videos (data/test_videos/)</option>
+          </select>
+          <label class="sub">Class:</label>
+          <select id="upload-class" style="width:100%;padding:8px;margin:6px 0 12px;background:#0f172a;color:#f1f5f9;border:1px solid var(--border);border-radius:6px;">
+            <option value="standing">standing</option>
+            <option value="walking">walking</option>
+          </select>
+          <div class="upload-box">
+            <input type="file" id="data-files-input" multiple />
+            <br />
+            <button class="primary" onclick="uploadDatasetFiles()" id="upload-data-btn">Upload Files</button>
+          </div>
+          <div id="upload-data-status" class="sub"></div>
+        </div>
+
+        <div class="card">
+          <h3>2. Run Pipeline & Train</h3>
+          <div id="file-counts-box" class="sub" style="margin-bottom:12px;">Loading counts...</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button class="primary" onclick="runPipeline('all')" id="run-all-btn">Run Full Pipeline</button>
+            <button class="tab-btn" onclick="runPipeline('prepare')">Prepare Only</button>
+            <button class="tab-btn" onclick="runPipeline('train')">Train Only</button>
+            <button class="tab-btn" onclick="runPipeline('evaluate')">Evaluate Only</button>
+          </div>
+          <pre id="pipeline-log" style="margin-top:12px;max-height:280px;overflow-y:auto;">Ready.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-infer" class="tab-panel">
+      <div class="grid">
+        <div class="card">
+          <h3>Test on Image</h3>
+          <div class="upload-box">
+            <input type="file" id="img-input" accept="image/*" />
+            <br />
+            <button class="primary" onclick="runImageInference()" id="img-btn">Run Image Inference</button>
+          </div>
+          <div id="img-output"></div>
+        </div>
+
+        <div class="card">
+          <h3>Test on Video (ByteTrack + 15-Frame Smoothing)</h3>
+          <div class="upload-box">
+            <input type="file" id="vid-input" accept="video/*" />
+            <br />
+            <button class="primary" onclick="runVideoInference()" id="vid-btn">Run Video Inference</button>
+          </div>
+          <div id="vid-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-videos" class="tab-panel">
+      <div class="card">
+        <h3>Annotated Videos in outputs/</h3>
+        <div id="saved-videos-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function fmtPct(v) {
+      return v == null ? '—' : (v * 100).toFixed(1) + '%';
+    }
+
+    async function loadStatus() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+
+      document.getElementById('device-badge').textContent = 'Device: ' + data.device.toUpperCase();
+      const mb = document.getElementById('model-badge');
+      mb.textContent = data.model_ready ? 'Model: Ready (best_model.pth)' : 'Model: Not trained yet';
+      mb.className = 'badge ' + (data.model_ready ? 'ok' : 'warn');
+
+      if (data.file_counts) {
+        const fc = data.file_counts;
+        document.getElementById('file-counts-box').innerHTML =
+          `<strong>Raw Videos:</strong> standing=${fc.raw_videos.standing}, walking=${fc.raw_videos.walking}<br>` +
+          `<strong>Photos/Frames:</strong> standing=${fc.frames.standing}, walking=${fc.frames.walking}<br>` +
+          `<strong>Held-Out Test Videos:</strong> standing=${fc.test_videos.standing}, walking=${fc.test_videos.walking}`;
+      }
+
+      const r = data.results || {};
+      const prep = r.prepare_data;
+      const tr = r.train;
+      const val = r.validation;
+      const test = r.heldout_test;
+
+      const cardsHtml = `
+        <div class="card">
+          <h3>Dataset Splits</h3>
+          <div class="metric">${prep ? (Object.values(prep.train_counts).reduce((a,b)=>a+b,0) + ' / ' + Object.values(prep.val_counts).reduce((a,b)=>a+b,0)) : '—'}</div>
+          <div class="sub">${prep ? `Train: ${JSON.stringify(prep.train_counts)}<br>Val: ${JSON.stringify(prep.val_counts)}<br>No-det: ${prep.no_detection_count}` : 'Run prepare_data.py to populate.'}</div>
+        </div>
+        <div class="card">
+          <h3>Training</h3>
+          <div class="metric">${tr ? fmtPct(tr.best_val_acc) : '—'}</div>
+          <div class="sub">${tr ? `Best Val Loss: ${tr.best_val_loss}<br>Epochs: ${tr.total_epochs_run}` : 'Run train.py to train MobileNetV3-Small.'}</div>
+        </div>
+        <div class="card">
+          <h3>Validation Metrics</h3>
+          <div class="metric">${val ? fmtPct(val.accuracy) : '—'}</div>
+          <div class="sub">${val ? `Precision: ${fmtPct(val.precision_macro)} | Recall: ${fmtPct(val.recall_macro)} | F1: ${fmtPct(val.f1_macro)}<br>Misclassified: ${val.misclassified_count}/${val.samples}` : 'Run evaluate.py after training.'}</div>
+        </div>
+        <div class="card">
+          <h3>Held-Out Test Videos</h3>
+          <div class="metric">${test ? fmtPct(test.frame_accuracy) : '—'}</div>
+          <div class="sub">${test ? `Video Majority Acc: ${fmtPct(test.video_majority_accuracy)}<br>Videos: ${test.videos_evaluated} | Frames: ${test.frames_evaluated}` : 'Place unused clips in data/test_videos/ and run evaluate.py.'}</div>
+        </div>
+      `;
+      document.getElementById('metrics-cards').innerHTML = cardsHtml;
+
+      const plotTitles = {
+        'sample_grid.png': 'Preprocessed Sample Grid (224x224)',
+        'training_curves.png': 'Training & Validation Curves',
+        'confusion_matrix_val.png': 'Validation Confusion Matrix',
+        'misclassified_val.png': 'Validation Misclassified Samples',
+        'confusion_matrix_test.png': 'Held-Out Test Confusion Matrix',
+        'misclassified_test.png': 'Held-Out Test Misclassified Samples'
+      };
+      const plots = data.plots || {};
+      const plotKeys = Object.keys(plots);
+      document.getElementById('plots-container').innerHTML = plotKeys.length
+        ? plotKeys.map(k => `
+            <div class="card plot-card">
+              <h3>${plotTitles[k] || k}</h3>
+              <img src="${plots[k]}" alt="${k}" />
+            </div>`).join('')
+        : '<div class="card empty">No saved plots in outputs/ yet. Run prepare_data.py, train.py, and evaluate.py to generate them.</div>';
+
+      const vids = data.videos || [];
+      document.getElementById('saved-videos-list').innerHTML = vids.length
+        ? vids.map(v => `
+            <div style="margin-bottom:18px;">
+              <div><strong>${v.name}</strong> <span class="sub">(${v.size_mb} MB)</span> — <a href="${v.url}" download style="color:var(--accent)">Download</a></div>
+              <video class="result-media" controls src="${v.url}"></video>
+            </div>`).join('')
+        : '<div class="empty">No annotated videos saved in outputs/ yet.</div>';
+    }
+
+    async function runImageInference() {
+      const inp = document.getElementById('img-input');
+      const out = document.getElementById('img-output');
+      const btn = document.getElementById('img-btn');
+      if (!inp.files.length) { out.innerHTML = '<div class="sub">Select an image first.</div>'; return; }
+
+      btn.disabled = true;
+      out.innerHTML = '<div class="sub">Running YOLOv8n + MobileNetV3-Small...</div>';
+      const fd = new FormData();
+      fd.append('file', inp.files[0]);
+
+      try {
+        const res = await fetch('/api/predict_image', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<pre>${data.error || 'Error'}</pre>`;
+        } else {
+          out.innerHTML = `
+            <img class="result-media" src="${data.annotated_url}" />
+            <pre>${JSON.stringify(data.detections, null, 2)}</pre>
+          `;
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runVideoInference() {
+      const inp = document.getElementById('vid-input');
+      const out = document.getElementById('vid-output');
+      const btn = document.getElementById('vid-btn');
+      if (!inp.files.length) { out.innerHTML = '<div class="sub">Select a video first.</div>'; return; }
+
+      btn.disabled = true;
+      out.innerHTML = '<div class="sub">Processing video with ByteTrack + 15-frame smoothing...</div>';
+      const fd = new FormData();
+      fd.append('file', inp.files[0]);
+
+      try {
+        const res = await fetch('/api/predict_video', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          out.innerHTML = `<pre>${data.error || 'Error'}</pre>`;
+        } else {
+          out.innerHTML = `
+            <div class="sub">Processed ${data.frames_processed} frames @ ${data.avg_fps} FPS — <a href="${data.annotated_url}" download style="color:var(--accent)">Download MP4</a></div>
+            <video class="result-media" controls src="${data.annotated_url}"></video>
+            <pre>${JSON.stringify(data.tracks, null, 2)}</pre>
+          `;
+          async function uploadDatasetFiles() {
+      const inp = document.getElementById('data-files-input');
+      const status = document.getElementById('upload-data-status');
+      const btn = document.getElementById('upload-data-btn');
+      if (!inp.files.length) { status.textContent = 'Select at least one file.'; return; }
+
+      btn.disabled = true;
+      status.textContent = 'Uploading...';
+      const fd = new FormData();
+      fd.append('target', document.getElementById('upload-target').value);
+      fd.append('class_name', document.getElementById('upload-class').value);
+      for (const f of inp.files) fd.append('files', f);
+
+      try {
+        const res = await fetch('/api/upload_data', { method: 'POST', body: fd });
+        const data = await res.json();
+        status.textContent = res.ok ? `Uploaded ${data.count} file(s): ${data.saved.join(', ')}` : (data.error || 'Upload failed');
+        await loadStatus();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runPipeline(step) {
+      const logEl = document.getElementById('pipeline-log');
+      const btn = document.getElementById('run-all-btn');
+      btn.disabled = true;
+      logEl.textContent = `Running pipeline (${step})... this may take a minute on CPU.`;
+      try {
+        const res = await fetch('/api/run_pipeline', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ step })
+        });
+        const data = await res.json();
+        logEl.textContent = data.log || data.error || 'Done.';
+        await loadStatus();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadStatus();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function uploadDatasetFiles() {
+      const inp = document.getElementById('data-files-input');
+      const status = document.getElementById('upload-data-status');
+      const btn = document.getElementById('upload-data-btn');
+      if (!inp.files.length) { status.textContent = 'Select at least one file.'; return; }
+
+      btn.disabled = true;
+      status.textContent = 'Uploading...';
+      const fd = new FormData();
+      fd.append('target', document.getElementById('upload-target').value);
+      fd.append('class_name', document.getElementById('upload-class').value);
+      for (const f of inp.files) fd.append('files', f);
+
+      try {
+        const res = await fetch('/api/upload_data', { method: 'POST', body: fd });
+        const data = await res.json();
+        status.textContent = res.ok ? `Uploaded ${data.count} file(s): ${data.saved.join(', ')}` : (data.error || 'Upload failed');
+        await loadStatus();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runPipeline(step) {
+      const logEl = document.getElementById('pipeline-log');
+      const btn = document.getElementById('run-all-btn');
+      btn.disabled = true;
+      logEl.textContent = `Running pipeline (${step})... this may take a minute on CPU.`;
+      try {
+        const res = await fetch('/api/run_pipeline', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ step })
+        });
+        const data = await res.json();
+        logEl.textContent = data.log || data.error || 'Done.';
+        await loadStatus();
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadStatus();
+  </script>
+</body>
+</html>

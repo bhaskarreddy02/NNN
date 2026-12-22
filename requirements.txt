@@ -5,3 +5,5 @@ ultralytics
 scikit-learn
 matplotlib
 PyYAML
+flask
+
