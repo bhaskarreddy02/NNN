@@ -20,3 +20,13 @@ extract_frames:
     - ".avi"
     - ".mov"
     - ".mkv"
+
+prepare_data:
+  yolo_model: "yolov8n.pt"
+  yolo_conf: 0.25
+  person_class_id: 0
+  pad_ratio: 0.10
+  image_size: 224
+  val_ratio: 0.20
+  split_by: "person"
+
