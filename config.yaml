@@ -1,0 +1,22 @@
+seed: 42
+
+paths:
+  raw_videos_dir: "data/raw_videos"
+  frames_dir: "data/frames"
+  splits_dir: "data/splits"
+  models_dir: "models"
+  outputs_dir: "outputs"
+
+classes:
+  - standing
+  - walking
+
+extract_frames:
+  target_per_class: 100
+  min_interval_sec: 0.5
+  duplicate_mad_threshold: 4.0
+  video_extensions:
+    - ".mp4"
+    - ".avi"
+    - ".mov"
+    - ".mkv"
