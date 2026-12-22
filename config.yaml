@@ -48,5 +48,12 @@ evaluate:
   test_frame_interval_sec: 0.5
   max_misclassified_grid: 16
 
+infer:
+  tracker: "bytetrack.yaml"
+  smooth_window: 15
+  confidence_threshold: 0.60
+  show_window: false
+
+
 
 
