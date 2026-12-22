@@ -3,67 +3,88 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Standing vs. Walking — Activity Recognition</title>
+  <title>Standing vs. Walking — Evaluation Report</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --green: #22c55e;
-      --amber: #f59e0b;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #1d4ed8;
+      --green-bg: #ecfdf5;
+      --green-fg: #047857;
+      --green-bd: #a7f3d0;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
     header {
-      padding: 20px 32px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
+      padding: 18px 32px;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
     }
-    header h1 { margin: 0; font-size: 1.4rem; }
+    header h1 { margin: 0; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.01em; }
+    .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 2px; }
     .badge {
-      background: var(--card);
-      border: 1px solid var(--green);
-      color: var(--green);
+      background: var(--green-bg);
+      border: 1px solid var(--green-bd);
+      color: var(--green-fg);
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 500;
     }
     main { max-width: 1200px; margin: 0 auto; padding: 24px 32px 64px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
-    .card h3 { margin: 0 0 10px; font-size: 1rem; color: var(--accent); }
-    .metric { font-size: 1.8rem; font-weight: 700; margin: 4px 0; }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .metric { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 4px 0 6px; }
     .sub { color: var(--muted); font-size: 0.85rem; }
-    .plots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; margin-bottom: 24px; }
-    .plot-card img { width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+    .plots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; margin-bottom: 24px; }
+    .plot-card img { width: 100%; border-radius: 6px; border: 1px solid var(--border); margin-top: 6px; display: block; }
     video { max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 8px; }
+    a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>Standing vs. Walking — Activity Recognition</h1>
-      <div class="sub">YOLOv8n + ByteTrack + MobileNetV3-Small</div>
+    <div class="header-inner">
+      <div>
+        <h1>Human Activity Recognition: Standing vs. Walking</h1>
+        <div class="subtitle">YOLOv8n Person Detection &middot; ByteTrack Tracking &middot; MobileNetV3-Small Classifier</div>
+      </div>
+      <span class="badge">Preserved Results</span>
     </div>
-    <span class="badge">Preserved Results (Vercel)</span>
   </header>
   <main>
     <div class="grid" id="metrics-cards"></div>
